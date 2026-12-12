@@ -1,0 +1,77 @@
+# ==============================================================================
+# Early Fire & Smoke Detection System - Configuration Specification
+# Project: NASA #8 Free-Falling Flame / Spatio-Temporal Classical CV
+# ==============================================================================
+
+video:
+  target_width: 640         # Standardized processing width in pixels
+  target_height: 480        # Standardized processing height in pixels
+  default_fps: 30.0         # Default sampling rate if metadata is unavailable
+
+gmm:
+  # Gaussian Mixture Model (cv2.createBackgroundSubtractorMOG2)
+  history: 500              # Length of history frames for background model
+  var_threshold: 16.0       # Mahalanobis distance squared threshold for foreground
+  detect_shadows: true      # Mark shadows as value 127 to distinguish from true motion (255)
+  learning_rate: -1.0       # Negative value means automatic learning rate adaptation
+  warmup_frames: 30         # Initial frames allocated for background model stabilization
+
+fire_color:
+  # Module 1: Color segmentation thresholds (YCbCr + HSV)
+  # YCbCr: Y > Cb, Cr > Cb, Y >= Y_mean, Cr >= Cr_mean, Cb <= Cb_mean, |Cr - Cb| >= ycbcr_cr_cb_diff
+  ycbcr_cr_cb_diff: 40.0    # Minimum chrominance separation |Cr - Cb|
+  
+  # HSV: Hue in [0, 25] or [170, 179] (Red-Orange-Yellow), high Saturation and Value
+  hsv_h_min1: 0             # Lower red/orange hue minimum (0 - 179 scale)
+  hsv_h_max1: 25            # Lower red/orange/yellow hue maximum
+  hsv_h_min2: 170           # Upper wrap-around red hue minimum
+  hsv_h_max2: 179           # Upper wrap-around red hue maximum
+  hsv_s_min: 50             # Minimum saturation for flame core (0 - 255)
+  hsv_v_min: 180            # Minimum brightness/value for active flame emission (0 - 255)
+  min_roi_area: 80          # Minimum contour area (pixels) to qualify as Fire Candidate ROI
+
+fire_fft:
+  # Module 2: Temporal 1D-FFT Flicker Analysis (Buoyancy convection frequency)
+  window_size: 64           # Temporal sliding buffer size W (approx. 2.13s at 30 FPS)
+  freq_low_hz: 2.0          # Lower bound of typical 1g buoyancy flicker band
+  freq_high_hz: 10.0        # Upper bound of typical 1g buoyancy flicker band
+  fer_threshold: 0.32       # Minimum Flicker Energy Ratio (FER) in [2, 10] Hz
+  min_signal_std: 0.05      # Minimum normalized signal standard deviation (reject static objects)
+  max_signal_std: 0.95      # Maximum normalized std to reject fragmentation jumps
+  min_flame_laplacian: 10.5 # Minimum internal texture gradient to reject smooth LEDs/cloth
+  max_centroid_step: 6.5    # Maximum net centroid displacement (px/frame) to reject moving objects
+  min_core_p95_v: 225.0     # Minimum 95th-percentile V inside ROI (rejects dim reflected light)
+  nasa_microgravity_mode: false # Enable side-by-side 1g Earth vs 0g NASA microgravity FFT comparison
+
+smoke_wavelet:
+  # Module 3: 2D Discrete Wavelet Transform (pywt.dwt2) & Local Contrast Drop
+  block_size: 32            # Spatial grid block size (32x32 pixels)
+  wavelet_name: "haar"      # Wavelet basis function (Haar 2D-DWT)
+  hsv_s_max: 65             # Maximum saturation for smoke candidate pixels (desaturated appearance)
+  hsv_v_min: 70             # Minimum brightness for diffuse smoke
+  hsv_v_max: 235            # Maximum brightness to suppress over-exposed specular reflections
+  wedr_threshold: 0.20      # Minimum Wavelet Energy Decay Ratio: 1 - E_high(I_t)/E_high(B_t)
+  wedr_max: 0.98            # Maximum WEDR to suppress complete solid occlusion
+  cdr_threshold: 0.15       # Minimum Local Contrast Drop Ratio: 1 - std(I_t)/std(B_t)
+  ncdr_threshold: 0.12      # Minimum Normalised Contrast Drop Ratio (rejects shadows)
+  min_smoke_blocks: 3       # Minimum contiguous positive blocks to confirm smoke region
+  block_candidate_coverage: 0.20 # Minimum fraction of smoke candidate pixels per block
+  filter_solid_objects: true     # Physical boundary sharpness and turbulence filtering to reject solid objects
+  max_boundary_sharpness: 75.0   # 90th percentile gradient magnitude along moving boundary (rejects sharp edges)
+  max_boundary_canny_ratio: 0.05 # Maximum ratio of sharp Canny edge pixels along motion boundary
+
+fusion_alert:
+  # Module 4: Multi-cue Decision Fusion & Snapshot Alerts
+  persistence_window: 30    # Sliding temporal queue length M (frames)
+  persistence_min_hits: 12  # Minimum positive detection frames K within window M to trigger ALARM
+  alert_cooldown_sec: 5.0   # Anti-chatter cooldown period (seconds) between alert snapshots
+  snapshot_dir: "outputs/alerts"  # Directory for saving annotated alarm snapshots
+  weights_fire:
+    color: 0.25
+    motion: 0.15
+    fft: 0.60
+  weights_smoke:
+    color: 0.20
+    wedr: 0.45
+    cdr: 0.35
+  co_occurrence_boost: 1.25 # Multiplier when both flame and smoke are detected concurrently

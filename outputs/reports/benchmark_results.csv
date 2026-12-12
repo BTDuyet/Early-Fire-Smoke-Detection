@@ -1,0 +1,5 @@
+scenario_name,total_frames,duration_sec,ground_truth_threat,true_positives,false_positives,true_negatives,false_negatives,precision,recall,f1_score,time_to_detect_sec,false_alarm_count,far_per_hour,avg_fps,scenario
+Scenario 1: 1g Convective Fire (5.5Hz),200,6.666666666666667,True,108,0,59,33,100.0%,76.6%,86.7%,1.10,0,0.00,21.5,Scenario 1: 1g Convective Fire (5.5Hz)
+Scenario 2: Diffuse Spreading Smoke,200,6.666666666666667,True,72,0,59,69,100.0%,51.1%,67.6%,0.43,0,0.00,12.7,Scenario 2: Diffuse Spreading Smoke
+Scenario 3: Hard Negative (Red Shirt + 1Hz Blink),200,6.666666666666667,False,0,0,200,0,100.0%,100.0%,100.0%,N/A,0,0.00,16.2,Scenario 3: Hard Negative (Red Shirt + 1Hz Blink)
+Scenario 4: NASA Microgravity Flame (0g),200,6.666666666666667,True,118,0,59,23,100.0%,83.7%,91.1%,0.77,0,0.00,18.4,Scenario 4: NASA Microgravity Flame (0g)
